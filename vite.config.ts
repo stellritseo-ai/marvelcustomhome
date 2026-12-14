@@ -9,7 +9,22 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-const isVercel = Boolean(process.env["VERCEL"] || process.env["NITRO_PRESET"] === "vercel");
+const explicitPreset = process.env["NITRO_PRESET"]?.trim();
+const isVercel = Boolean(process.env["VERCEL"] || explicitPreset === "vercel");
+const isCloudflare = Boolean(
+  process.env["CF_PAGES"] ||
+  process.env["CLOUDFLARE"] ||
+  explicitPreset === "cloudflare-module" ||
+  explicitPreset === "cloudflare",
+);
+
+const nitroPreset = explicitPreset
+  ? explicitPreset
+  : isVercel
+    ? "vercel"
+    : isCloudflare
+      ? "cloudflare-module"
+      : "node-server";
 
 export default defineConfig({
   tanstackStart: {
@@ -17,11 +32,7 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
-  ...(isVercel
-    ? {
-        nitro: {
-          preset: "vercel",
-        },
-      }
-    : {}),
+  nitro: {
+    preset: nitroPreset,
+  },
 });
